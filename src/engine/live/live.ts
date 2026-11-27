@@ -1,5 +1,6 @@
 import { decodeFunctionResult, encodeAbiParameters, encodeFunctionData, formatUnits, keccak256, parseAbi, type Abi, type Hex } from "viem";
 import { DEPLOYMENT, baseline } from "../params/defaults";
+import { PRIME_YIELD_DAYS, loadPrimeYield } from "./primeYield";
 import type { DeploymentKey, Params, VaultKey } from "../params/types";
 
 export interface Deployment {
@@ -189,6 +190,7 @@ export async function loadLive(dep: Deployment, url = dep.rpc, at?: number): Pro
     );
   }
   named.push(["controller", { to: S, sig: "function executionController() view returns (address)", optional: true }]);
+  named.push(["primeReserve", { to: dep.aavePool, sig: "function getReserveData(address) view returns ((uint256),uint128,uint128,uint128,uint128,uint128,uint40,uint16,address,address,address,address,uint128,uint128,uint128)", args: [PRIME], optional: true }]);
   const out = await ethCalls(url, named.map(([, c]) => c), blockHex);
   const r = new Map(named.map(([name], i) => [name, out[i]]));
   let hollarHeadroom: number | undefined;
@@ -234,9 +236,21 @@ export async function loadLive(dep: Deployment, url = dep.rpc, at?: number): Pro
   const primeRes = storage.get(2);
   const notes: string[] = [];
 
-  // PRIME's yield over the last week from its oracle drift, or as much of it as the chain has, from a day on
+  // aPRIME's yield: the feed the Hydration UI reads plus the supply rate; a fork's oracle stands still, so drift is the fallback
+  const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
+  const primeReserve = r.get("primeReserve") as readonly bigint[] | undefined;
+  const supplyRate = primeReserve ? n(primeReserve[2], 27) : 0;
   let primeYield: number | null = null;
+  let primeYieldLabel = `PRIME yield (${PRIME_YIELD_DAYS} d feed + supply)`;
   try {
+    const feed = await loadPrimeYield(new Date(timestamp * 1000));
+    primeYield = feed.mean + supplyRate;
+    notes.push(`PRIME yield ${pct(primeYield)}: ${pct(feed.mean)} native (${PRIME_YIELD_DAYS} d mean of the Kamino feed, latest ${pct(feed.latest)}) + ${pct(supplyRate)} aPRIME supply`);
+  } catch (error) {
+    primeYieldLabel = "PRIME yield (7 d oracle + supply)";
+    notes.push(`PRIME yield feed unavailable (${(error as Error).message}): last week's oracle drift instead`);
+  }
+  if (primeYield === null) try {
     const back = (await rpc(url, { jsonrpc: "2.0", id: 1, method: "eth_getBlockByNumber", params: [`0x${Math.max(1, block - 20_000).toString(16)}`, false] })) as { result: { number: Hex; timestamp: Hex } };
     const secPerBlock = (timestamp - Number(back.result.timestamp)) / Math.max(1, block - Number(back.result.number));
     const weekAgo = Math.max(1, Math.round(block - (7 * 86400) / Math.max(1, secPerBlock)));
@@ -244,7 +258,7 @@ export async function loadLive(dep: Deployment, url = dep.rpc, at?: number): Pro
     const pastBlock = (await rpc(url, { jsonrpc: "2.0", id: 1, method: "eth_getBlockByNumber", params: [`0x${weekAgo.toString(16)}`, false] })) as { result: { timestamp: Hex } };
     const years = (timestamp - Number(pastBlock.result.timestamp)) / (365 * 86400);
     const y = Math.log(n(r.get("primePrice"), 8) / n(past, 8)) / years;
-    if (years > 1 / 365 && Number.isFinite(y) && y > -0.5 && y < 1) primeYield = y;
+    if (years > 1 / 365 && Number.isFinite(y) && y > -0.5 && y < 1) primeYield = y + supplyRate;
     else if (years <= 1 / 365) notes.push("PRIME yield kept: the chain has less than a day of oracle history");
   } catch {
     notes.push("PRIME yield kept: the node didn't serve last week's oracle price");
@@ -327,7 +341,7 @@ export async function loadLive(dep: Deployment, url = dep.rpc, at?: number): Pro
     set("PRIME price", p.market.primePrice, live.primePrice, (v) => { p.market.primePrice = v; });
     set("HOLLAR rate", p.market.hollarRate, live.hollarRate, (v) => { p.market.hollarRate = v; });
     set("HOLLAR mint headroom", p.market.hollarHeadroomUsd, hollarHeadroom, (v) => { p.market.hollarHeadroomUsd = v; });
-    if (primeYield != null) set("PRIME yield (7 d)", p.market.primeYield, primeYield, (v) => { p.market.primeYield = v; });
+    if (primeYield != null) set(primeYieldLabel, p.market.primeYield, primeYield, (v) => { p.market.primeYield = v; });
     set("target HF", p.loop.targetHf, live.targetHf, (v) => { p.loop.targetHf = v; });
     if (atTarget) set("HF lag", p.loop.hfLag, live.hf - live.targetHf, (v) => { p.loop.hfLag = v; });
     set("PRIME LT", p.loop.primeLt, live.primeLt, (v) => { p.loop.primeLt = v; });

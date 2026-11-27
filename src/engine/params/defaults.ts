@@ -28,7 +28,8 @@ export interface Snapshot {
   genesis: string;
   evmBlock: number;
   timestamp: number;
-  prime: { price: number; lt: number };
+  /** nativeYield: the 30-day mean of the Kamino PRIME feed at the snapshot; supplyApr: the PRIME reserve's supply rate */
+  prime: { price: number; lt: number; supplyApr?: number; nativeYield?: number };
   hollar: { borrowApr: number; headroom?: number };
   discount: { mainBps: number; loopBps: number; loopCap: number };
   loop: { collateralUsd: number; debtUsd: number; targetHf: number; harvestThreshold: number; deployTranche: number; dcaSlippagePpm: number; admissionMaxDeficitBps: number };
@@ -82,7 +83,8 @@ function fromSnapshot(deployment: DeploymentKey, s: Snapshot): Params {
     v: 1,
     deployment,
     market: {
-      primeYield: 0.0593,
+      // aPRIME's yield: PRIME's own plus the money market's supply rate; Lark 4's snapshot predates the feed
+      primeYield: s.prime.nativeYield === undefined ? 0.0593 : s.prime.nativeYield + (s.prime.supplyApr ?? 0),
       primePrice: s.prime.price,
       hollarRate: s.hollar.borrowApr,
       hollarMark: 0.9992,

@@ -36,6 +36,8 @@ Options apply in this order, and all of them are optional: `--deployment`, then 
 
 ## What the numbers mean
 
+- **PRIME yield (`market.primeYield`):** aPRIME's, as a continuous rate: PRIME's own yield plus the money market's supply rate. Snapshots and live loads take PRIME's own from the Kamino feed the Hydration UI shows, as its 30-day mean (the UI shows the newest hourly reading, so it runs hotter when the feed spikes); without the feed a live load falls back to last week's oracle drift. A fork's oracle stands still, so Lark 0 needs the feed. Lark 4 keeps 5.93%.
+
 - **Units:** rates and APRs are fractions per year (`0.05` = 5%). Costs ending in `Bps` are basis points vs the oracle. Money is USD. A `…Hours` field counts hours over the horizon.
 - **APR:** share value growth in the vault's collateral units (GIGAETH, tBTC), as a log return over the horizon. A share is worth what an exit would return, net of the fee on unharvested surplus. A vault that's off reports `NaN` (dropped from `mc`).
 - **Start (`sim.initial`):**

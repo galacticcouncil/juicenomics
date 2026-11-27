@@ -1,8 +1,9 @@
-// refresh src/data/<deployment>.json: node scripts/snapshot-lark.mjs <mainnet|lark4|lark0> [--block n] [--out file]
+// refresh src/data/<deployment>.json: node scripts/snapshot-lark.mjs <mainnet|lark4|lark0> [--block n] [--out file] (node 23.6+ for the .ts import)
 import { writeFileSync } from "node:fs";
 import { createPublicClient, encodeAbiParameters, formatUnits, http, keccak256, parseAbi } from "viem";
 import { ApiPromise, HttpProvider, WsProvider } from "@polkadot/api";
 import { blake2AsHex } from "@polkadot/util-crypto";
+import { loadPrimeYield } from "../src/engine/live/primeYield.ts";
 
 const POOL = "0x1b02E051683b5cfaC5929C25E84adb26ECf87B38";
 const ORACLE = "0xAD33C0F0C42C5A0EAA65b5895D2BdB20cb6E8760";
@@ -184,7 +185,7 @@ const snapshot = {
   evmBlock: Number(block.number),
   substrateBlock: Number(block.number),
   timestamp: Number(block.timestamp),
-  prime: { price: primePrice, ...primeCfg, supplyApr: u(primeRes[2], 27) },
+  prime: { price: primePrice, ...primeCfg, supplyApr: u(primeRes[2], 27), nativeYield: (await loadPrimeYield(new Date(Number(block.timestamp) * 1000))).mean },
   hollar: { borrowApr: u(hollarRes[4], 27), headroom: u(bucketCapacity > bucketLevel ? bucketCapacity - bucketLevel : 0n, 18) },
   discount: {
     mainBps: Number(await read(dep.discount, "function discountBps() view returns (uint16)")),

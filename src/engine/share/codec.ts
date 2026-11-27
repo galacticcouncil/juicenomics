@@ -1,5 +1,6 @@
 import v2 from "../../data/defaults-v2.json";
 import v3 from "../../data/era-v3.json";
+import v4 from "../../data/era-v4.json";
 import { BASELINES, LARK4, baseline, clone, isDeployment } from "../params/defaults";
 import { BY_CODE, PARAMS, getPath, setPath } from "../params/schema";
 import type { Params } from "../params/types";
@@ -9,17 +10,21 @@ import { validate } from "../params/validate";
 // 3: the 30 Oct refork (jBTC alone, headroom exits); older links spell out their era's defaults, both vaults and none of the later mechanics
 // a link off Lark 4 carries its deployment as "dp" and differs from that deployment's settings; a link without one is Lark 4's
 // 4: the 27 Nov settings (mainnet refreshed with the jBTC proposal, Lark 0 reforked with both vaults); older links spell out their era's
-export const VERSION = 4;
+// 5: PRIME's yield from the Kamino feed plus aPRIME's supply rate, instead of 5.93%
+export const VERSION = 5;
 const DEPLOYMENT_CODE = "dp";
 const V2_ERA: Record<string, unknown> = { ...v2, eO: true, bO: true, xO: false, xG: 0, xR: 0, dC: 1e9, lP: 0 };
+// a link off a deployment whose settings have moved since spells out that era's
+const eraOf = (eras: Record<string, Record<string, unknown>>, codes: Record<string, unknown>) => {
+  const era = eras[String(codes[DEPLOYMENT_CODE])];
+  return era ? { ...era, ...codes } : codes;
+};
 const MIGRATE: Record<number, (codes: Record<string, unknown>) => Record<string, unknown>> = {
   1: (codes) => MIGRATE[2]({ si: "lark4", ...codes }),
   2: (codes) => ({ ...V2_ERA, ...codes }),
-  3: (codes) => {
-    const era = (v3 as Record<string, Record<string, unknown>>)[String(codes[DEPLOYMENT_CODE])];
-    return era ? { ...era, ...codes } : codes;
-  },
-  4: (codes) => codes,
+  3: (codes) => eraOf(v3, codes),
+  4: (codes) => eraOf(v4, codes),
+  5: (codes) => codes,
 };
 
 /** a link version's own defaults: the token an omitted scenario of that era stands for */

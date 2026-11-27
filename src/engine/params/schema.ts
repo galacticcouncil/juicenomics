@@ -59,7 +59,7 @@ const vaultDefs = (k: "eth" | "btc", tag: string, c: string): ParamDef[] => [
 
 export const PARAMS: ParamDef[] = [
   // market
-  n({ path: "market.primeYield", code: "py", group: "market", label: "PRIME yield", unit: "pct", min: -0.05, max: 0.2, step: 0.0005, lever: "market", scope: "both", help: "PRIME's NAV growth per year (AaveOracle drift); 5.93% from 28 Sep → 20 Oct", source: "mainnet AaveOracle" }),
+  n({ path: "market.primeYield", code: "py", group: "market", label: "PRIME yield", unit: "pct", min: -0.05, max: 0.2, step: 0.0005, lever: "market", scope: "both", help: "aPRIME's yield per year: PRIME's own (the 30-day mean of the Kamino feed the Hydration UI shows, or last week's oracle drift without it) plus the money market's supply rate; Lark 4 keeps 5.93% (oracle drift, 28 Sep → 20 Oct)", source: "Kamino PRIME feed + PRIME reserve" }),
   n({ path: "market.hollarRate", code: "hr", group: "market", label: "HOLLAR borrow rate", unit: "pct", min: 0, max: 0.2, step: 0.0005, lever: "admin", scope: "both", help: "variable HOLLAR borrow APR; paid to the protocol (HOLLAR has no suppliers)", source: "Aave reserve" }),
   n({ path: "market.hollarMark", code: "hm", group: "market", label: "HOLLAR market price", unit: "price", min: 0.95, max: 1.01, step: 0.0001, lever: "market", scope: "both", help: "HOLLAR's traded price vs USDT; used for the market-marked hole" }),
   n({ path: "market.primePrice", code: "pp", group: "market", label: "PRIME price", unit: "price", min: 0.5, max: 2, step: 0.0001, lever: "market", scope: "both", help: "PRIME oracle price at start", source: "AaveOracle" }),

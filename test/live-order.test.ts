@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { encodeAbiParameters, encodeFunctionData, keccak256, parseAbi, parseAbiParameters } from "viem";
 import { loadLive, DEPLOYMENTS } from "../src/engine/live/live";
+import { PRIME_YIELD_FEED } from "../src/engine/live/primeYield";
 import { LARK4, MAINNET, clone } from "../src/engine/params/defaults";
 
 const uints = (...values: bigint[]) => encodeAbiParameters(values.map(() => ({ type: "uint256" })), values);
@@ -48,6 +49,8 @@ it("live pool settings do not depend on JSON-RPC batch response ordering, and a 
     reverseStorage = true;
     const reversed = (await loadLive(DEPLOYMENTS[0], "https://fixture.invalid")).apply(clone(LARK4));
     expect(reversed.pool).toEqual(normal.pool);
+    expect(state.notes.some((n) => n.startsWith("PRIME yield feed unavailable"))).toBe(true);
+    expect(state.changes).toContain("PRIME yield (7 d oracle + supply)");
     expect(normal.pool.feeBps).toBe(1);
     expect([normal.vaults.btc.bandLo, normal.vaults.btc.bandTarget, normal.vaults.btc.bandHi]).toEqual([0.65, 0.75, 0.83]);
     expect(normal.policy.headroomOn).toBe(true);
@@ -104,6 +107,8 @@ it("a jETH-only deployment reads its own vault and entry lane, and leaves jBTC's
   on(dep.discount, "function loopCap() view returns (uint256)", [], uints(5_000_000n * 10n ** 18n));
   on(dep.hollar, "function balanceOf(address) view returns (uint256)", ["0xcc45366cd42115dfe2609c3bd8a0e72016922af7"], uints(579812n * 10n ** 18n));
   on(dep.hollar, "function getFacilitatorBucket(address) view returns (uint256,uint256)", [addr], uints(13_000_000n * 10n ** 18n, 11_500_000n * 10n ** 18n));
+  on(dep.aavePool, "function getReserveData(address) view returns ((uint256),uint128,uint128,uint128,uint128,uint128,uint40,uint16,address,address,address,address,uint128,uint128,uint128)", [token(43)], encodeAbiParameters(parseAbiParameters("uint256, uint128, uint128, uint128, uint128, uint128, uint40, uint16, address, address, address, address, uint128, uint128, uint128"), [0n, 0n, 32n * 10n ** 23n, 0n, 0n, 0n, 0, 0, addr, addr, addr, addr, 0n, 0n, 0n]));
+  const feed = Array.from({ length: 48 }, (_, i) => ({ createdOn: new Date(Date.UTC(2026, 10, 1) + i * 3_600_000).toISOString(), apr: i < 24 ? "0.06" : "0.07", apy: "0" }));
   on(vault, "function totalAssets() view returns (uint256)", [], uints(3310843066978193000n));
   on(vault, "function tvlCap() view returns (uint256)", [], uints(100n * 10n ** 18n));
   on(vault, "function withdrawalDelay() view returns (uint32)", [], uints(60n));
@@ -116,7 +121,8 @@ it("a jETH-only deployment reads its own vault and entry lane, and leaves jBTC's
   on(controller, "function budgets(bytes32) view returns (address,uint128,uint128,uint128,uint64)", [group], encodeAbiParameters(parseAbiParameters("address, uint128, uint128, uint128, uint64"), [dep.hollar, 25_000n * 10n ** 18n, 10n * 10n ** 18n, 0n, 0n]));
   on(controller, "function pacing(bytes32) view returns (uint64,uint64,uint256)", [group], uints(60n, 0n, 0n));
   const asked = new Set<string>();
-  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (url.startsWith(PRIME_YIELD_FEED)) return Response.json(feed);
     const body = JSON.parse(String(init.body));
     let result;
     if (!Array.isArray(body)) {
@@ -150,6 +156,9 @@ it("a jETH-only deployment reads its own vault and entry lane, and leaves jBTC's
     expect([p.loop.laneCapBps, p.loop.budgetCap, p.loop.budgetRefillPerSec, p.loop.paceSec]).toEqual([35, 25_000, 10, 60]);
     expect(p.sim.initial).toBe("lark4");
     expect(p.market.hollarHeadroomUsd).toBe(1_500_000);
+    expect(p.market.primeYield).toBeCloseTo(0.065 + 0.0032, 12);
+    expect(state.changes).toContain("PRIME yield (30 d feed + supply)");
+    expect(state.notes).toContain("PRIME yield 6.82%: 6.50% native (30 d mean of the Kamino feed, latest 7.00%) + 0.32% aPRIME supply");
     expect(state.notes).toContain("no jBTC vault on Mainnet: its chain state is cleared and its toggle kept");
     expect(state.notes.some((n) => n.includes("pool 143 storage unreadable"))).toBe(true);
     const fromLark4 = state.apply(clone(LARK4));

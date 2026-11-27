@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEPLOYMENT_KEYS, LARK0, LARK4, clone } from "../src/engine/params/defaults";
+import { DEPLOYMENT_KEYS, LARK0, LARK4, MAINNET, clone } from "../src/engine/params/defaults";
 import { preset, presetsFor, PRESETS } from "../src/engine/params/presets";
 import { BY_CODE } from "../src/engine/params/schema";
 import { decode, diff, encode } from "../src/engine/share/codec";
@@ -48,6 +48,14 @@ describe("deployments", () => {
     expect(back.params.vaults.eth.on && back.params.vaults.btc.on).toBe(true);
     expect(back.params.loop.laneCapBps).toBe(50);
     expect(back.params.pool.feeBps).toBe(4);
+  });
+  it("a v4 link keeps the 5.93% PRIME yield it was made with; the feed's sets today's settings", async () => {
+    const v4 = `4j${Buffer.from(JSON.stringify({ dp: "lark0", pf: 4 })).toString("base64url")}`;
+    const back = await decode(v4);
+    expect(back.era).toBe(4);
+    expect([back.params.deployment, back.params.market.primeYield, back.params.pool.feeBps]).toEqual(["lark0", 0.0593, 4]);
+    for (const p of [LARK0, MAINNET]) expect(p.market.primeYield).toBeGreaterThan(0.06);
+    expect(LARK4.market.primeYield).toBe(0.0593);
   });
   it("a v3 Lark 0 link opens on the 2 Nov Lark 0, a v3 mainnet link on the 7 Nov snapshot", async () => {
     const v3 = (codes: Record<string, unknown>) => `3j${Buffer.from(JSON.stringify(codes)).toString("base64url")}`;

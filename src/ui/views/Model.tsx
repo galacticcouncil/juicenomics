@@ -58,7 +58,7 @@ deficit    365 · c · L / s, before fees        = ${Number.isFinite(r.breakEven
           <li>{DEPLOYMENT[p.deployment].name} settings: {snap.source}, on chain at EVM block {snap.evmBlock} ({new Date(snap.timestamp * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC): {RUNS[p.deployment]}. Refresh with <code>node scripts/snapshot-lark.mjs {p.deployment}</code>.</li>
           <li>{STAND_IN[p.deployment]}</li>
           <li>GIGAETH is pool 4200's share (aETH and wstETH). Its oracle is ETH/USD times the pool's share rate, so it moves with ETH and gained 1.5% on it over the last year of mainnet oracles. That gain is the collateral's own yield: APRs in GIGAETH leave it out.</li>
-          <li>Volatility: one year of mainnet AaveOracle prices, daily (tBTC 41%, ETH 57%). PRIME yield 5.93% is the oracle's drift since the 25 Sep fix.</li>
+          <li>Volatility: one year of mainnet AaveOracle prices, daily (tBTC 41%, ETH 57%). PRIME yield is aPRIME's: PRIME's own, the 30-day mean of the Kamino feed the Hydration UI shows (last week's oracle drift if the feed is down), plus the money market's supply rate; Lark 4 keeps the oracle's 5.93% drift after the 25 Sep fix.</li>
           <li>Arb thresholds (15 / 4 bps): 30 days of mainnet pool 143 history. HOLLAR exit costs: sdk-next quotes on 20 Oct.</li>
           <li>Study: garden <code>wiki/note-juicer-loop-cost-study-2026-10-20</code>.</li>
         </ul>
