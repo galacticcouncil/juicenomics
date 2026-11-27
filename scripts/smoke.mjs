@@ -99,12 +99,18 @@ check(/\(live\)/.test(await live.page.$eval("header", (e) => e.innerText)), "hea
 await live.page.waitForFunction(() => /#s=\d+[zj]/.test(location.href), null, { timeout: 5000 }).catch(() => {});
 check(/#s=\d+[zj]/.test(live.page.url()), "live state lands in the share link");
 await live.page.screenshot({ path: `${OUT}overview-live.png`, fullPage: true });
-// lark 0: the deployment switch shows jETH alone, its link reopens there, and its live state loads
+// mainnet's jBTC launch preset switches the proposal's vault on beside jETH
+const launch = await open(ORIGIN);
+await launch.page.selectOption("header select[aria-label=presets]", "jbtc");
+await launch.page.waitForTimeout(800);
+const launchTiles = await launch.page.$$eval(".tile", (els) => els.map((e) => e.innerText.replace(/\s+/g, " ")));
+check((await launch.page.$eval("header select[aria-label=deployment]", (e) => e.value)) === "mainnet" && launchTiles.some((t) => /jETH net APR −?\d/i.test(t)) && launchTiles.some((t) => /jBTC net APR −?\d/i.test(t)), `mainnet's jBTC launch shows both vaults (${launchTiles.length} tiles)`);
+// lark 0: the deployment switch shows mainnet's jETH and the launched jBTC, its link reopens there, and its live state loads
 const l0 = await open(ORIGIN);
 await l0.page.selectOption("header select[aria-label=deployment]", "lark0");
 await l0.page.waitForTimeout(800);
 const l0Tiles = await l0.page.$$eval(".tile", (els) => els.map((e) => e.innerText.replace(/\s+/g, " ")));
-check(l0Tiles.some((t) => /jETH net APR −?\d/i.test(t)) && !l0Tiles.some((t) => /jBTC net APR/i.test(t)) && l0Tiles.some((t) => /Lark 0 hole now/i.test(t)), `lark 0 shows jETH alone (${l0Tiles.length} tiles)`);
+check(l0Tiles.some((t) => /jETH net APR −?\d/i.test(t)) && l0Tiles.some((t) => /jBTC net APR −?\d/i.test(t)) && l0Tiles.some((t) => /Lark 0 hole now/i.test(t)), `lark 0 shows jETH and jBTC (${l0Tiles.length} tiles)`);
 const l0Url = l0.page.url();
 check(/#s=\d+[zj]/.test(l0Url), "lark 0 lands in the url");
 const l0Again = await open(l0Url);
@@ -124,7 +130,7 @@ const wasm = await page.evaluate(async () => {
   return r.ok;
 });
 check(wasm, "index served");
-const allErrors = [...errors, ...again.errors, ...dark.errors, ...sim.errors, ...live.errors, ...opt.errors, ...l0.errors, ...l0Again.errors];
+const allErrors = [...errors, ...again.errors, ...dark.errors, ...sim.errors, ...live.errors, ...opt.errors, ...launch.errors, ...l0.errors, ...l0Again.errors];
 check(allErrors.length === 0, `no console errors${allErrors.length ? `: ${allErrors.slice(0, 3).join(" | ")}` : ""}`);
 await browser.close();
 process.exit(results.some((r) => r.startsWith("FAIL")) ? 1 : 0);

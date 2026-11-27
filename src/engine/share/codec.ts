@@ -1,4 +1,5 @@
 import v2 from "../../data/defaults-v2.json";
+import v3 from "../../data/era-v3.json";
 import { BASELINES, LARK4, baseline, clone, isDeployment } from "../params/defaults";
 import { BY_CODE, PARAMS, getPath, setPath } from "../params/schema";
 import type { Params } from "../params/types";
@@ -7,13 +8,18 @@ import { validate } from "../params/validate";
 // 2: a fresh start became the default (v1 links implied the current state)
 // 3: the 30 Oct refork (jBTC alone, headroom exits); older links spell out their era's defaults, both vaults and none of the later mechanics
 // a link off Lark 4 carries its deployment as "dp" and differs from that deployment's settings; a link without one is Lark 4's
-export const VERSION = 3;
+// 4: the 27 Nov settings (mainnet refreshed with the jBTC proposal, Lark 0 reforked with both vaults); older links spell out their era's
+export const VERSION = 4;
 const DEPLOYMENT_CODE = "dp";
 const V2_ERA: Record<string, unknown> = { ...v2, eO: true, bO: true, xO: false, xG: 0, xR: 0, dC: 1e9, lP: 0 };
 const MIGRATE: Record<number, (codes: Record<string, unknown>) => Record<string, unknown>> = {
   1: (codes) => MIGRATE[2]({ si: "lark4", ...codes }),
   2: (codes) => ({ ...V2_ERA, ...codes }),
-  3: (codes) => codes,
+  3: (codes) => {
+    const era = (v3 as Record<string, Record<string, unknown>>)[String(codes[DEPLOYMENT_CODE])];
+    return era ? { ...era, ...codes } : codes;
+  },
+  4: (codes) => codes,
 };
 
 /** a link version's own defaults: the token an omitted scenario of that era stands for */

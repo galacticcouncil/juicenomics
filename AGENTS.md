@@ -6,13 +6,13 @@ The web app defaults to finalized mainnet state loaded automatically from `https
 
 ```sh
 npm ci
-npm run sim -- deployments                         # the chains a config can model: lark4 (default), lark0
+npm run sim -- deployments                         # the chains a config can model: lark4 (default), lark0, mainnet
 npm run sim -- params --search leverage            # discover settings: path, url code, unit, range, lever, default, help
 npm run sim -- cf --set loop.mode=lev --set loop.leverage=3
 npm run sim -- mc --tvl 1000000 --set sim.initial=ramped --paths 96 --fields aprEth,aprBtc,stallHours
 npm run sim -- search --tier today --tvl 500000 --set sim.initial=ramped --min-protocol 0.05 --min-liq 0.05 --no-stall --verify 32
 npm run sim -- live --block 40000                   # chain state as a config + share link
-npm run sim -- live --deployment lark0              # Lark 0's chain state: jETH on GIGAETH
+npm run sim -- live --deployment lark0              # Lark 0's chain state: jETH and jBTC on mainnet's loop
 npm run sim -- backtest [--deployment lark0]        # replay a deployment's history against the simulator
 npm run sim -- hollar                               # HOLLAR supply, facilitator buckets, HSM inventory (mainnet)
 npm run sim -- link 'https://juicenomics.lark.hydration.cloud/#s=2z…'   # decode a share link
@@ -24,14 +24,15 @@ Options apply in this order, and all of them are optional: `--deployment`, then 
 
 - **Deployments:** `--deployment` picks whose settings and chain state a config starts from, and what `--live` and `backtest` read.
   - `lark4` (default): the 30 Oct refork runs jBTC alone (`vaults.eth.on=false`; `--preset jeth` adds jETH), with the 65/75/83 band, a 69% fee, 40% / 90% discounts and headroom exits.
-  - `lark0`: the 2 Nov refork runs jETH alone on GIGAETH (`vaults.btc.on=false`; `--preset jbtc` adds jBTC). It has the same band, fee, discounts and headroom exits, a 100 GIGAETH cap and the Larks' 60 s withdrawal delay (mainnet: 7 days). Its entry lane caps at 35 bps and refills 10 HOLLAR / s, against Lark 4's 27 bps and 50 / s.
+  - `lark0`: the 27 Nov refork of mainnet (#17,500,106) runs mainnet's jETH and loop with jBTC launched through the jBTC proposal: both vaults on, jBTC capped at 2.22 tBTC. Mainnet's band, fee, discounts, headroom exits, 7-day delay and entry lane (50 bps cap, 25k budget refilling 10 HOLLAR / s, 60 s pacing). A fork has no arbitrageur, so a markets bot sells PRIME back to 35 bps over the oracle (`arb.sellBps` 35, 1M PRIME). It starts from the chain's positions (`sim.initial=lark4`).
+  - `mainnet`: finalized mainnet state, which `--live` reads; jETH alone (`vaults.btc.on=false`). `--preset jbtc` adds the 27 Nov proposal's jBTC: tBTC filled to its 2.22 cap at launch, ramping in from no debt beside the running jETH.
   - A preset, link or config from another deployment is an error, not a silent mix.
 
 - **`--config` file:** either nested params, merged in, or a flat `{"path": value}` map.
 - **`--tvl`:** scales the vaults that are on to a total TVL at today's split. Their chain positions scale with them, and the testnet caps come off.
 - **Paths:** use the `path` field from `sim params`, e.g. `vaults.btc.bandLo`. Values are parsed against the parameter's kind.
 - **Validation:** the result is validated. Clamped values and cross-field issues come back in `notes`.
-- **Links:** every result includes `link`, which opens the same config in the web app for humans. Links are versioned: a v1 or v2 link (before the refork) opens with that era's settings, both vaults and no headroom exits. A link off Lark 4 carries its deployment (`dp`) and stores what differs from that deployment; a link without one is Lark 4's, as every older link is.
+- **Links:** every result includes `link`, which opens the same config in the web app for humans. Links are versioned: a v1 or v2 link (before the refork) opens with that era's settings, both vaults and no headroom exits; a v3 link off Lark 0 or mainnet opens with the 2 Nov Lark 0's or the 7 Nov mainnet snapshot's settings. A link off Lark 4 carries its deployment (`dp`) and stores what differs from that deployment; a link without one is Lark 4's, as every older link is.
 
 ## What the numbers mean
 
@@ -68,13 +69,13 @@ Options apply in this order, and all of them are optional: `--deployment`, then 
 
 ## Gotchas
 
-- **Allowance gap:** the closed form leaves out the execution-cost allowance, the share of the gross PRIME kept as surplus: 27 bps on Lark 4 (≈ 160 bps of principal), 35 on Lark 0 (≈ 210). The Monte Carlo includes it and runs about 0.15 pp higher on Lark 4 and 0.3 on Lark 0 at a flat median price, more on paths where collateral falls.
-- **Small TVL:** below Lark 4's TVL the closed form runs another ~0.15 pp under the Monte Carlo, for either vault: the `NETTING` fit starts at 1×. Lark 0, mid-ramp, sits there.
+- **Allowance gap:** the closed form leaves out the execution-cost allowance, the share of the gross PRIME kept as surplus: 27 bps on Lark 4 (≈ 160 bps of principal), 50 on mainnet and Lark 0 (≈ 300). The Monte Carlo includes it and runs about 0.15 pp higher on Lark 4 at a flat median price, more with the wider allowance and on paths where collateral falls.
+- **Small TVL:** below Lark 4's TVL the closed form runs another ~0.15 pp under the Monte Carlo, for either vault: the `NETTING` fit starts at 1×. Mainnet and Lark 0 sit there.
 - **GIGAETH:** pool 4200's share (aETH and wstETH), priced as ETH/USD × the pool's share rate. It moves with ETH (57% vol) and gained 1.5% on ETH over the last year: `inKindYield`, shown beside the APR, which is in GIGAETH and leaves it out. Depositors buy it outside the vault (Lark 0's $100k depositor paid ~1.4 bps over the oracle with ETH); the sim doesn't charge for that, for either collateral.
-- **Lark 0's lane:** entries refill at 10 HOLLAR / s, so a deposit ramps in at most 36k of PRIME an hour, about 12 h for its $100k depositor. Lark 4's binding limit is the 2,500-a-minute pacing, 150k an hour.
+- **Mainnet's lane (and Lark 0's):** entries refill at 10 HOLLAR / s, so deposits ramp in at most 36k of PRIME an hour: the jBTC proposal's 2.22 tBTC (~101k HOLLAR of Main debt, ~610k of PRIME at the loop's leverage) takes ~17 h. Lark 4's binding limit is the 2,500-a-minute pacing, 150k an hour.
 - **Headroom exits:** an exit settles without selling while the vault's LTV after it stays ≤ max LTV − gap; the stayers keep its debt, so their LTV rises and later delevers sell part of what was spared. Big exits on a small vault don't fit: at Lark 4's TVL a quarter of withdrawal dollars settle from headroom, at $2M about 80%. The closed form's share tracks the Monte Carlo's pooled share within ~0.05.
 - **Loop discount cap:** the 90% loop discount covers 5M HOLLAR of loop debt; past ~$1.5M TVL the rest pays the full rate.
-- **Scale:** pool 143 (~$1.07M) and the arb's 500k PRIME inventory don't grow with TVL. Past ~$1M TVL trading costs and stalls rise; use `pool.depth`, the desk, or lower leverage.
-- **HOLLAR:** each $1 deposited borrows about L·ℓ HOLLAR, all of it sold for PRIME. `market.hollarHeadroomUsd` defaults to the mainnet facilitator's headroom (2.13M on 21 Oct), and the closed form flags configs that exceed it.
+- **Scale:** pool 143 (~$1.07M) and the arb's PRIME inventory (500k, 1M on Lark 0) don't grow with TVL. Past ~$1M TVL trading costs and stalls rise; use `pool.depth`, the desk, or lower leverage.
+- **HOLLAR:** each $1 deposited borrows about L·ℓ HOLLAR, all of it sold for PRIME. `market.hollarHeadroomUsd` defaults to the deployment's facilitator headroom (mainnet: 1.59M on 27 Nov; Lark 4: 2.13M on 21 Oct), and the closed form flags configs that exceed it.
 - **Growth:** `flows.growth` grows TVL in dollars, so falling prices slow it in the Monte Carlo. The closed form grows it at today's prices.
 - **Publishing:** `scripts/publish-lark.sh` deploys the web app. Only run it when a human asked for a deploy.

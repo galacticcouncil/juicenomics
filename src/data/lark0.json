@@ -1,17 +1,18 @@
 {
-  "source": "Lark 0 (refork 2 Nov 2026 from mainnet #16,544,945, genesis 0xa637…0a2a)",
-  "genesis": "0xa637c6bb6f61286b935b883bf5c6f9dbb00aa34054d0558952f9e7284e580a2a",
-  "evmBlock": 1375,
-  "substrateBlock": 1375,
-  "timestamp": 1793670264,
+  "source": "Lark 0 (refork 27 Nov 2026 from mainnet #17,500,106, genesis 0x904f…6b24)",
+  "genesis": "0x904fd5d4572735385e747bddc03f6b5f56bd5deb50a389dac6a3f6c004bd6b24",
+  "evmBlock": 933,
+  "substrateBlock": 933,
+  "timestamp": 1795790664,
   "prime": {
-    "price": 1.0679541,
+    "price": 1.0726435,
     "ltv": 0.85,
     "lt": 0.88,
-    "supplyApr": 0.002988108992188909
+    "supplyApr": 0.0031775626626133094
   },
   "hollar": {
-    "borrowApr": 0.044016888917752794
+    "borrowApr": 0.05354076730768043,
+    "headroom": 1557933.241782247
   },
   "discount": {
     "mainBps": 4000,
@@ -19,18 +20,18 @@
     "loopCap": 5000000
   },
   "loop": {
-    "collateralUsd": 49814.39529868,
-    "debtUsd": 40515.56074768,
-    "healthFactor": 1.0819711501919709,
-    "principal": 11283.82986864,
-    "equityUsd": 11193.0407661,
+    "collateralUsd": 359101.91136037,
+    "debtUsd": 299699.03645697,
+    "healthFactor": 1.054423416681561,
+    "principal": 59516.28565137269,
+    "equityUsd": 59402.8749034,
     "targetHf": 1.05,
     "deployHfFloor": 1.05,
     "deLeverTrigger": 1.1,
     "harvestThreshold": 0.0002,
     "deployTranche": 2500,
     "unwindTranche": 2500,
-    "dcaSlippagePpm": 3500,
+    "dcaSlippagePpm": 5000,
     "intentDriftBps": 2,
     "admissionMaxDeficitBps": 250
   },
@@ -40,17 +41,45 @@
       "name": "jETH",
       "collateral": "GIGAETH",
       "assetId": 4200,
-      "address": "0xa64e418978482d5de91717cf6c77e1f40105f2ab",
+      "address": "0x98db179d65b8abc53946bd89b3433a4fd3bfb60c",
       "deployed": true,
-      "price": 2294.86167863,
+      "price": 1755.13571972,
       "ltv": 0.8,
       "lt": 0.85,
-      "units": 6.556008438520125,
-      "tvlCap": 100,
-      "withdrawalDelay": 60,
-      "mainDebt": 11283.849004253538,
-      "loopPrincipal": 11283.82986864,
-      "loopEquityUsd": 11193.0407661,
+      "units": 44.39999977081254,
+      "tvlCap": 44.4,
+      "withdrawalDelay": 604800,
+      "mainDebt": 55080.64257158749,
+      "loopPrincipal": 54909.84074809268,
+      "loopEquityUsd": 54804.12512559,
+      "protocolFeeBps": 6900,
+      "band": {
+        "targetGap": 500,
+        "relever": 1000,
+        "delever": 800
+      },
+      "exitHeadroom": {
+        "enabled": true,
+        "gapBps": 0
+      },
+      "protocolReserve": 957.5503085091166
+    },
+    "btc": {
+      "key": "btc",
+      "name": "jBTC",
+      "collateral": "tBTC",
+      "assetId": 1000765,
+      "address": "0x538d2755b5fb9a4f7c5769bdcf5103e569d6e241",
+      "deployed": true,
+      "price": 61357.95508789,
+      "ltv": 0.8,
+      "lt": 0.85,
+      "units": 0.10010000068985131,
+      "tvlCap": 2.22,
+      "withdrawalDelay": 604800,
+      "mainDebt": 4606.465498953274,
+      "loopPrincipal": 4606.44490328,
+      "loopEquityUsd": 4598.7497778,
       "protocolFeeBps": 6900,
       "band": {
         "targetGap": 500,
@@ -62,34 +91,6 @@
         "gapBps": 0
       },
       "protocolReserve": 1000
-    },
-    "btc": {
-      "key": "btc",
-      "name": "jBTC",
-      "collateral": "tBTC",
-      "assetId": 1000765,
-      "units": 1.867467104306708,
-      "tvlCap": 3,
-      "deployed": false,
-      "address": null,
-      "price": 76809.03281788,
-      "ltv": 0.8,
-      "lt": 0.85,
-      "withdrawalDelay": 60,
-      "mainDebt": 0,
-      "loopPrincipal": 0,
-      "loopEquityUsd": 0,
-      "protocolFeeBps": 6900,
-      "band": {
-        "targetGap": 500,
-        "relever": 1000,
-        "delever": 800
-      },
-      "exitHeadroom": {
-        "enabled": true,
-        "gapBps": 0
-      },
-      "protocolReserve": 0
     }
   },
   "pool143": {
@@ -97,19 +98,19 @@
     "amp": 100,
     "pegs": [
       [
-        "182481251874003816124996340746167056544",
-        "170869961845378387405793781395316096782"
+        "301597014767314640570183802282311818067",
+        "281171717133711844214954737787822159057"
       ],
       [
         "1",
         "1"
       ]
     ],
-    "prime": 462660.455138,
-    "hollar": 579801.9154611848
+    "prime": 415735.312402,
+    "hollar": 630219.7142430511
   },
   "execution": {
-    "laneCapBps": 35,
+    "laneCapBps": 50,
     "trancheMax": 2500,
     "budgetCap": 25000,
     "refillPerSec": 10,

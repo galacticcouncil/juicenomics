@@ -17,7 +17,7 @@ const SITE = "https://juicenomics.lark.hydration.cloud/";
 const HELP = `juicenomics headless: npm run sim -- <command> [options]   (JSON on stdout, errors on stderr)
 
 commands
-  deployments                          the chains a scenario can model: Lark 4 (jBTC on tBTC), Lark 0 (jETH on GIGAETH)
+  deployments                          the chains a scenario can model: mainnet (jETH on GIGAETH), Lark 4 (jBTC on tBTC), Lark 0 (both)
   params [--group g] [--search text]   every setting: path, url code, unit, range, lever, default, help
   presets                              named scenarios
   cf                                   closed form for the config

@@ -18,9 +18,9 @@ const bands = (p: Params, lo: number, t: number, hi: number) => {
 
 export const PRESETS: Preset[] = [
   { key: "lark4", label: "Lark 4 today", note: "jBTC alone, 65/75/83 band, 69% fee, 40% / 90% discounts, headroom exits, arb at mainnet's 15 / 4 bps", deployment: "lark4", apply: () => {} },
-  { key: "lark0", label: "Lark 0 today", note: "jETH alone on GIGAETH, the same band, fee, discounts and headroom exits; entries capped at 35 bps and refilled at 10 HOLLAR / s", deployment: "lark0", apply: () => {} },
+  { key: "lark0", label: "Lark 0 today", note: "mainnet's jETH and loop with jBTC launched by the 27 Nov proposal (2.22 tBTC cap), the 7-day delay, an arb selling PRIME back to 35 bps", deployment: "lark0", apply: () => {} },
   { key: "jeth", label: "jETH on too", note: "a jETH vault on GIGAETH beside jBTC, with the same band and fees", only: "lark4", apply: (p) => { p.vaults.eth.on = true; } },
-  { key: "jbtc", label: "jBTC on too", note: "a jBTC vault on tBTC beside jETH, sized like Lark 4's, with the same band and fees", only: "lark0", apply: (p) => { p.vaults.btc.on = true; } },
+  { key: "jbtc", label: "jBTC launch", note: "the 27 Nov proposal: a jBTC vault on tBTC beside jETH, filled to its 2.22 tBTC cap at launch, with jETH's band, fee and delay", only: "mainnet", apply: (p) => { p.vaults.btc.on = true; } },
   { key: "noHeadroom", label: "No headroom exits", note: "every exit unwinds its loop slice, as before the release", apply: (p) => { p.policy.headroomOn = false; } },
   { key: "realistic", label: "Realistic arb", note: "arbs price in their HOLLAR exit + bridging (~19 bps)", apply: (p) => { p.arb.mode = "realistic"; } },
   { key: "fee4", label: "Pool fee 4 bps", note: "mainnet's pool 143 fee instead of the 1 bp launch fee", apply: (p) => { p.pool.feeBps = 4; } },

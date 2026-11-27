@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { encodeAbiParameters, encodeFunctionData, keccak256, parseAbi, parseAbiParameters } from "viem";
 import { loadLive, DEPLOYMENTS } from "../src/engine/live/live";
-import { LARK0, LARK4, clone } from "../src/engine/params/defaults";
+import { LARK4, MAINNET, clone } from "../src/engine/params/defaults";
 
 const uints = (...values: bigint[]) => encodeAbiParameters(values.map(() => ({ type: "uint256" })), values);
 const addr = "0x0000000000000000000000000000000000000001";
@@ -66,7 +66,8 @@ it("live pool settings do not depend on JSON-RPC batch response ordering, and a 
 });
 
 it("a jETH-only deployment reads its own vault and entry lane, and leaves jBTC's switch alone", async () => {
-  const dep = DEPLOYMENTS.find((d) => d.key === "lark0")!;
+  // mainnet's addresses without its genesis pin, so the fixture answers at "latest"
+  const dep = { ...DEPLOYMENTS.find((d) => d.key === "mainnet")!, genesis: undefined };
   const S = dep.subLoop;
   const vault = dep.vaults.eth!.address;
   const ledger = "0x3a1c0fa2f877c84d2930e59637c111a31878dcdf";
@@ -102,6 +103,7 @@ it("a jETH-only deployment reads its own vault and entry lane, and leaves jBTC's
   on(dep.discount, "function loopDiscountBps() view returns (uint16)", [], uints(9000n));
   on(dep.discount, "function loopCap() view returns (uint256)", [], uints(5_000_000n * 10n ** 18n));
   on(dep.hollar, "function balanceOf(address) view returns (uint256)", ["0xcc45366cd42115dfe2609c3bd8a0e72016922af7"], uints(579812n * 10n ** 18n));
+  on(dep.hollar, "function getFacilitatorBucket(address) view returns (uint256,uint256)", [addr], uints(13_000_000n * 10n ** 18n, 11_500_000n * 10n ** 18n));
   on(vault, "function totalAssets() view returns (uint256)", [], uints(3310843066978193000n));
   on(vault, "function tvlCap() view returns (uint256)", [], uints(100n * 10n ** 18n));
   on(vault, "function withdrawalDelay() view returns (uint32)", [], uints(60n));
@@ -134,9 +136,9 @@ it("a jETH-only deployment reads its own vault and entry lane, and leaves jBTC's
   });
   try {
     const state = await loadLive(dep, "https://fixture.invalid");
-    const p = state.apply(clone(LARK0));
+    const p = state.apply(clone(MAINNET));
     expect([...responses.keys()].filter((k) => !asked.has(k))).toEqual([]);
-    expect(p.deployment).toBe("lark0");
+    expect(p.deployment).toBe("mainnet");
     expect(p.vaults.eth.on).toBe(true);
     expect(p.vaults.btc.on).toBe(false);
     expect(p.vaults.btc.mainDebt + p.vaults.btc.loopPrincipal + p.vaults.btc.loopEquityUsd).toBe(0);
@@ -147,12 +149,13 @@ it("a jETH-only deployment reads its own vault and entry lane, and leaves jBTC's
     expect([p.policy.headroomOn, p.policy.reserveUsd, p.fees.protocolFeeBps]).toEqual([true, 1000, 6900]);
     expect([p.loop.laneCapBps, p.loop.budgetCap, p.loop.budgetRefillPerSec, p.loop.paceSec]).toEqual([35, 25_000, 10, 60]);
     expect(p.sim.initial).toBe("lark4");
-    expect(state.notes).toContain("no jBTC vault on Lark 0: its chain state is cleared and its toggle kept");
+    expect(p.market.hollarHeadroomUsd).toBe(1_500_000);
+    expect(state.notes).toContain("no jBTC vault on Mainnet: its chain state is cleared and its toggle kept");
     expect(state.notes.some((n) => n.includes("pool 143 storage unreadable"))).toBe(true);
     const fromLark4 = state.apply(clone(LARK4));
-    expect(fromLark4.deployment).toBe("lark0");
+    expect(fromLark4.deployment).toBe("mainnet");
     expect(fromLark4.vaults.btc.on).toBe(false);
-    expect(state.changes[0]).toBe("deployment (Lark 0's settings)");
+    expect(state.changes[0]).toBe("deployment (Mainnet's settings)");
   } finally {
     vi.unstubAllGlobals();
   }

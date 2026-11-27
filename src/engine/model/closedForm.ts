@@ -116,7 +116,7 @@ export interface VaultResult {
   /** days of the depositor's net carry to earn back its own entry (and exit) */
   breakEvenDays: number;
   roundTripDays: number;
-  /** what a day-0 holder earns over the simulated horizon (a fresh start pays its ramp in it): compare with the Monte Carlo */
+  /** what a day-0 holder earns over the simulated horizon (a fresh start pays its ramp in it, a launch from chain state the new vault's): compare with the Monte Carlo */
   horizonApr: number;
   /** average TVL over the horizon, the base for the $ figures */
   avgTvlUsd: number;
@@ -171,6 +171,10 @@ export function evaluate(p: Params): ClosedResult {
 
   // PRIME the loop must buy: churn relevers plus inflows over the horizon
   const tvl = (k: VaultKey) => (p.vaults[k].on ? p.vaults[k].units * p.vaults[k].price : 0);
+  // a fresh start ramps every vault; from chain state only a vault switched on without a position does (a launch)
+  const ramps = (k: VaultKey) =>
+    p.vaults[k].on && (p.sim.initial === "fresh" || (p.sim.initial === "lark4" && p.vaults[k].mainDebt === 0 && p.vaults[k].loopEquityUsd === 0));
+  const rampUsd = KEYS.reduce((a, k) => a + (ramps(k) ? L * tvl(k) * p.vaults[k].bandTarget : 0), 0);
   // a growing (or capped) vault: $ volumes and revenue scale with its average TVL over the horizon
   const growthPath = tvlPaths(p, horizonYears);
   const size = (k: VaultKey) => growthPath.vaults[k].avgUsd;
@@ -224,7 +228,7 @@ export function evaluate(p: Params): ClosedResult {
 
   const primeDemandUsd = KEYS.reduce(
     (acc, k) => acc + L * (bandRes[k].releverPerYear * size(k) + inflow(k) * p.vaults[k].bandTarget) * horizonYears,
-    p.sim.initial === "fresh" ? KEYS.reduce((a, k) => a + L * tvl(k) * p.vaults[k].bandTarget, 0) : 0,
+    rampUsd,
   );
   const c = costs(p, primeDemandUsd);
   if (c.stall) issues.push(`entry cost ${c.entryBps.toFixed(1)} bps exceeds the ${p.loop.laneCapBps} bps lane cap: entries stall`);
@@ -325,6 +329,9 @@ export function evaluate(p: Params): ClosedResult {
     const borne = p.fees.feeBase === "gross" ? 1 : 1 - fee;
     const entryOneOff = cE * L * v.bandTarget * borne;
     const exitOneOff = cU * L * v.bandTarget * (1 - headroom[k].share) * borne;
+    // a launch from chain state: pooled, the loop's holders share the newcomer's ramp by size; own, it pays its own
+    const tvlOn = KEYS.reduce((a, j) => a + tvl(j), 0);
+    const rampCost = p.sim.initial === "lark4" && pooled ? (tvlOn > 0 ? (cE * rampUsd * borne) / tvlOn : 0) : ramps(k) ? entryOneOff : 0;
     vaults[k] = {
       key: k,
       name: v.name,
@@ -351,7 +358,7 @@ export function evaluate(p: Params): ClosedResult {
       year1: net - entryOneOff - exitOneOff - depositFeeRate,
       breakEvenDays: net > 0 ? (365 * (entryOneOff + depositFeeRate)) / net : Infinity,
       roundTripDays: net > 0 ? (365 * (entryOneOff + exitOneOff + depositFeeRate)) / net : Infinity,
-      horizonApr: net - (p.sim.initial === "fresh" ? entryOneOff / Math.max(1 / 365, horizonYears) : 0),
+      horizonApr: net - rampCost / Math.max(1 / 365, horizonYears),
       deficitBps: cE * L * 1e4,
       waterfall: [
         { label: "PRIME yield", value: primeYield, kind: "start" },
@@ -450,7 +457,7 @@ export function evaluate(p: Params): ClosedResult {
     hollar: {
       perDollar: hollarPerDollar,
       debtUsd: hollarDebt,
-      rampSoldUsd: p.sim.initial === "fresh" ? KEYS.reduce((a, k) => a + L * p.vaults[k].bandTarget * tvl(k), 0) : 0,
+      rampSoldUsd: rampUsd,
       soldPerYear: KEYS.reduce((a, k) => a + vaults[k].usd.entryVolume, 0),
       boughtPerYear: KEYS.reduce((a, k) => a + vaults[k].usd.unwindVolume, 0),
       headroomUsd: p.market.hollarHeadroomUsd,

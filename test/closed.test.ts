@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { LARK0, LARK4, clone } from "../src/engine/params/defaults";
+import { LARK0, LARK4, MAINNET, clone } from "../src/engine/params/defaults";
+import { preset } from "../src/engine/params/presets";
 import type { Params } from "../src/engine/params/types";
 import { cappedShare, evaluate } from "../src/engine/model/closedForm";
 import { bands } from "../src/engine/model/bands";
@@ -132,24 +133,45 @@ describe("defaults", () => {
     expect(r.active).toEqual(["btc"]);
     expect(r.totals.tvlUsd).toBeCloseTo(r.vaults.btc.tvlUsd, 6);
   });
-  it("Lark 0 runs jETH alone on GIGAETH at the same band, fee and discounts, with its own lane and the Lark 60 s delay", () => {
+  it("Lark 0 runs mainnet's jETH and the launched jBTC on mainnet's settings, its arb holding PRIME at 35 bps", () => {
     expect(LARK0.deployment).toBe("lark0");
-    expect(LARK0.vaults.eth.on).toBe(true);
-    expect(LARK0.vaults.btc.on).toBe(false);
-    expect(LARK0.vaults.eth.maxLtv).toBe(0.8);
-    expect([LARK0.vaults.eth.bandLo, LARK0.vaults.eth.bandTarget, LARK0.vaults.eth.bandHi]).toEqual([0.65, 0.75, 0.83]);
-    expect(LARK0.vaults.eth.tvlCap).toBe(100);
+    expect(LARK0.vaults.eth.on && LARK0.vaults.btc.on).toBe(true);
+    for (const k of ["eth", "btc"] as const) {
+      expect(LARK0.vaults[k].maxLtv).toBe(0.8);
+      expect([LARK0.vaults[k].bandLo, LARK0.vaults[k].bandTarget, LARK0.vaults[k].bandHi]).toEqual([0.65, 0.75, 0.83]);
+    }
+    expect([LARK0.vaults.eth.tvlCap, LARK0.vaults.btc.tvlCap]).toEqual([44.4, 2.22]);
     expect(LARK0.fees.protocolFeeBps).toBe(6900);
     expect([LARK0.fees.discountMain, LARK0.fees.discountLoop, LARK0.fees.loopDiscountCapUsd]).toEqual([0.4, 0.9, 5_000_000]);
-    expect([LARK0.policy.headroomOn, LARK0.policy.headroomGapBps, LARK0.policy.admissionBps, LARK0.policy.reserveUsd]).toEqual([true, 0, 250, 1000]);
-    expect(LARK0.policy.cooldownHours * 3600).toBeCloseTo(60, 9);
-    expect(LARK0.policy.costReserveBps).toBe(35);
-    expect([LARK0.loop.laneCapBps, LARK0.loop.tranche, LARK0.loop.budgetCap, LARK0.loop.budgetRefillPerSec, LARK0.loop.paceSec]).toEqual([35, 2500, 25_000, 10, 60]);
-    expect([LARK4.loop.laneCapBps, LARK4.loop.budgetRefillPerSec]).toEqual([27, 50]);
+    expect([LARK0.policy.headroomOn, LARK0.policy.headroomGapBps, LARK0.policy.admissionBps]).toEqual([true, 0, 250]);
+    expect(LARK0.policy.cooldownHours).toBeCloseTo(168, 9);
+    expect(LARK0.policy.costReserveBps).toBe(50);
+    expect([LARK0.loop.laneCapBps, LARK0.loop.tranche, LARK0.loop.budgetCap, LARK0.loop.budgetRefillPerSec, LARK0.loop.paceSec]).toEqual([50, 2500, 25_000, 10, 60]);
+    expect([LARK0.arb.sellBps, LARK0.arb.buyBps, LARK0.arb.inventoryPrime]).toEqual([35, 4, 1_000_000]);
+    expect([LARK4.loop.laneCapBps, LARK4.loop.budgetRefillPerSec, LARK4.arb.sellBps]).toEqual([27, 50, 15]);
+    expect(LARK0.sim.initial).toBe("lark4");
     const r = evaluate(clone(LARK0));
-    expect(r.active).toEqual(["eth"]);
+    expect([...r.active].sort()).toEqual(["btc", "eth"]);
     expect(r.vaults.eth.netWithInKind - r.vaults.eth.net).toBeCloseTo(0.015, 9);
+    expect(r.costs.stall).toBe(false);
     expect(r.issues).toEqual([]);
+  });
+  it("a vault switched on from chain state without a position ramps in: mainnet's jBTC launch", () => {
+    const base = evaluate(clone(MAINNET));
+    expect(base.hollar.rampSoldUsd).toBe(0);
+    expect(base.vaults.eth.horizonApr).toBeCloseTo(base.vaults.eth.net, 12);
+    const launch = preset("jbtc", "mainnet");
+    const r = evaluate(launch);
+    expect(r.hollar.rampSoldUsd).toBeCloseTo(r.lev.L * r.vaults.btc.tvlUsd * launch.vaults.btc.bandTarget, 6);
+    // pooled: jETH's holders carry their share of the newcomer's entry
+    const pooledCost = r.vaults.btc.net - r.vaults.btc.horizonApr;
+    expect(pooledCost).toBeGreaterThan(0);
+    expect(r.vaults.eth.net - r.vaults.eth.horizonApr).toBeCloseTo(pooledCost, 12);
+    expect(pooledCost).toBeLessThan(r.vaults.btc.entryOneOff);
+    launch.improvements.attribution = "own";
+    const own = evaluate(launch);
+    expect(own.vaults.eth.horizonApr).toBeCloseTo(own.vaults.eth.net, 12);
+    expect(own.vaults.btc.net - own.vaults.btc.horizonApr).toBeCloseTo(own.vaults.btc.entryOneOff, 12);
   });
   it("Lark 4 leverage ~6.06× and today's hole is principal less equityOf", () => {
     const r = evaluate(clone(LARK4));

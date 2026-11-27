@@ -45,9 +45,23 @@ describe("deployments", () => {
     const back = await decode(await encode(p));
     expect(back.error).toBeUndefined();
     expect(back.params.deployment).toBe("lark0");
-    expect(back.params.vaults.eth.on && !back.params.vaults.btc.on).toBe(true);
-    expect(back.params.loop.laneCapBps).toBe(35);
+    expect(back.params.vaults.eth.on && back.params.vaults.btc.on).toBe(true);
+    expect(back.params.loop.laneCapBps).toBe(50);
     expect(back.params.pool.feeBps).toBe(4);
+  });
+  it("a v3 Lark 0 link opens on the 2 Nov Lark 0, a v3 mainnet link on the 7 Nov snapshot", async () => {
+    const v3 = (codes: Record<string, unknown>) => `3j${Buffer.from(JSON.stringify(codes)).toString("base64url")}`;
+    const lark0 = await decode(v3({ dp: "lark0", pf: 4 }));
+    expect(lark0.error).toBeUndefined();
+    expect(lark0.era).toBe(3);
+    expect(lark0.params.deployment).toBe("lark0");
+    expect(lark0.params.vaults.eth.on && !lark0.params.vaults.btc.on).toBe(true);
+    expect([lark0.params.vaults.eth.tvlCap, lark0.params.loop.laneCapBps, lark0.params.policy.cooldownHours * 3600]).toEqual([100, 35, 60]);
+    expect([lark0.params.arb.sellBps, lark0.params.sim.initial, lark0.params.pool.feeBps]).toEqual([15, "fresh", 4]);
+    const mainnet = await decode(v3({ dp: "mainnet" }));
+    expect(mainnet.params.deployment).toBe("mainnet");
+    expect([mainnet.params.sim.stateBlock, mainnet.params.vaults.btc.units, mainnet.params.vaults.btc.tvlCap]).toEqual([16_714_477, 0, 0]);
+    expect(diff(mainnet.params)).toMatchObject({ dp: "mainnet", sb: 16_714_477 });
   });
   it("links without a deployment stay Lark 4's", async () => {
     const v3 = `3j${Buffer.from(JSON.stringify({ pf: 4 })).toString("base64url")}`;
@@ -68,7 +82,11 @@ describe("deployments", () => {
     const q = preset("noHeadroom", "lark0");
     expect(q.deployment).toBe("lark0");
     expect(q.policy.headroomOn).toBe(false);
-    expect(preset("jbtc", "lark0").vaults.btc.on).toBe(true);
+    const launch = preset("jbtc", "mainnet");
+    expect(launch.deployment).toBe("mainnet");
+    expect(launch.vaults.btc.on && launch.vaults.eth.on).toBe(true);
+    expect([launch.vaults.btc.units, launch.vaults.btc.tvlCap, launch.vaults.btc.mainDebt, launch.vaults.btc.loopEquityUsd]).toEqual([2.22, 2.22, 0, 0]);
+    expect([launch.vaults.btc.bandLo, launch.vaults.btc.bandTarget, launch.vaults.btc.bandHi]).toEqual([0.65, 0.75, 0.83]);
   });
 });
 

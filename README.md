@@ -9,9 +9,10 @@ The [Juicer dashboard](https://juicer.lark.hydration.cloud/) can transfer its fi
 Economics dashboard for Juicer, Hydration's leveraged PRIME loop vaults: jBTC on tBTC and jETH on GIGAETH.
 
 - **What it covers:** every protocol, market and improvement setting has a control. The header picks the deployment a scenario models; presets, resets, share links and live state follow it.
-  - **Lark 4** (default): the 30 Oct refork runs jBTC alone, so jETH starts switched off.
-  - **Lark 0:** the 2 Nov refork runs jETH alone on GIGAETH, launched through the mainnet path, so jBTC starts switched off. Same band, fee, discounts and headroom exits; its entry lane caps at 35 bps and refills at 10 HOLLAR / s (Lark 4: 27 bps, 50 / s).
-  - A config is shareable as a link. Links from before the 30 Oct refork open with their own era's settings.
+  - **Mainnet** (the web app's default): jETH on GIGAETH, so jBTC starts switched off. The **jBTC launch** preset switches on the 27 Nov proposal's vault: tBTC, filled to its 2.22 tBTC cap at launch, with jETH's band, fee and 7-day delay.
+  - **Lark 4** (the CLI's default): the 30 Oct refork runs jBTC alone, so jETH starts switched off.
+  - **Lark 0:** the 27 Nov refork of mainnet runs mainnet's jETH and loop with jBTC launched through the jBTC proposal (2.22 tBTC cap), so both vaults start on. Mainnet's band, fee, discounts, headroom exits, delay and entry lane (50 bps, 10 HOLLAR / s). A fork has no arbitrageur, so its markets bot sells PRIME back to 35 bps over the oracle.
+  - A config is shareable as a link. Links from before the 30 Oct refork, and Lark 0 or mainnet links from before 27 Nov, open with their own era's settings.
 - **Closed form:** the Overview, Explore and Compare tabs recompute on every change. It covers:
   - net APR per vault, break-even, leverage and liquidation distance;
   - the structural deficit and the deposit gates;

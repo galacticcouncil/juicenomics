@@ -6,12 +6,12 @@ import { fmtPct, fmtX } from "../fmt";
 const RUNS: Record<DeploymentKey, string> = {
   mainnet: "jETH on GIGAETH, with a 7-day withdrawal delay",
   lark4: "jBTC alone, money-market #89 contracts",
-  lark0: "jETH alone on GIGAETH, launched 2–3 Nov through the mainnet launch path, with a 60 s withdrawal delay",
+  lark0: "mainnet's jETH and loop, forked on 27 Nov, with jBTC on tBTC launched through the jBTC proposal (2.22 tBTC cap) and a markets bot holding PRIME at 35 bps over the oracle",
 };
 const STAND_IN: Record<DeploymentKey, string> = {
-  mainnet: "jBTC is off: mainnet runs jETH only. Enabling jBTC models a hypothetical vault; it has no deployed position.",
+  mainnet: "jBTC is off: mainnet runs jETH only. Enabling it (the jBTC launch preset) models the 27 Nov proposal: a tBTC vault filled to its 2.22 tBTC cap at launch, with jETH's band, fee and delay, ramping in from no debt.",
   lark4: "jETH is off: Lark 4 runs no jETH vault. Switched on, it's a GIGAETH vault sized like the 16 Oct Lark 4's, with the same band and fees and no debt yet.",
-  lark0: "jBTC is off: Lark 0 runs no jBTC vault. Switched on, it's a tBTC vault sized like Lark 4's 30 Oct jBTC, with the same band and fees and no debt yet.",
+  lark0: "Both vaults run: jETH as forked from mainnet, jBTC as the proposal launched it.",
 };
 
 export function Model({ p, r }: { p: Params; r: ClosedResult }) {

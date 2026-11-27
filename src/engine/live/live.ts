@@ -40,14 +40,19 @@ export const DEPLOYMENTS: Deployment[] = [
     assets: { eth: 4200, btc: 1000765 },
   },
   {
+    // the 27 Nov refork: mainnet's loop and jETH, with jBTC launched through the proposal
     key: "lark0",
     label: DEPLOYMENT.lark0.label,
     rpc: "https://node0.lark.hydration.cloud",
-    subLoop: "0x40cca3da6cead6dada9e9ffc4c06e9039791876a",
+    genesis: "0x904fd5d4572735385e747bddc03f6b5f56bd5deb50a389dac6a3f6c004bd6b24",
+    subLoop: "0x2df1d70f413b5edd16bb794791117948a7436a45",
     ...MARKET,
-    feeController: "0x5b153c8e24ca62436ef836a1f179dd8ade2d5acd",
-    discount: "0x5f8d1d70c658fd0ffd79d3eaa692fc78306f39db",
-    vaults: { eth: { address: "0xa64e418978482d5de91717cf6c77e1f40105f2ab", asset: 4200 } },
+    feeController: "0x9e9e273Df28b4f54a4B7227517fE56D7FFa24843",
+    discount: "0x6a00bd956908bcCDbaC3523f862740AE9dE38550",
+    vaults: {
+      eth: { address: "0x98db179d65b8abc53946bd89b3433a4fd3bfb60c", asset: 4200 },
+      btc: { address: "0x538d2755b5fb9a4f7c5769bdcf5103e569d6e241", asset: 1000765 },
+    },
     assets: { eth: 4200, btc: 1000765 },
   },
   {
@@ -145,7 +150,7 @@ export async function loadLive(dep: Deployment, url = dep.rpc, at?: number): Pro
   const blockHex = head.result.number;
   const block = Number(blockHex);
   const timestamp = Number(head.result.timestamp);
-  if (dep.genesis && at === undefined && Date.now() / 1000 - timestamp > 180) throw new Error("Mainnet finalized state is more than three minutes old");
+  if (dep.genesis && at === undefined && Date.now() / 1000 - timestamp > 180) throw new Error(`${DEPLOYMENT[dep.key].name} finalized state is more than three minutes old`);
   const keys: VaultKey[] = ["eth", "btc"];
   const S = dep.subLoop;
   const named: [string, Call][] = [
@@ -219,7 +224,7 @@ export async function loadLive(dep: Deployment, url = dep.rpc, at?: number): Pro
   ], blockHex) as [[Hex, bigint, bigint] | undefined, [bigint] | undefined] : [undefined, undefined];
   // pool storage at the same block as the eth_calls (frontier blocks map 1:1 to substrate blocks); a batch may answer in any order
   const hashRes = pinnedHash ?? ((await rpc(url, { jsonrpc: "2.0", id: 1, method: "chain_getBlockHash", params: [block] }).catch(() => null)) as { result?: unknown } | null)?.result;
-  if (dep.genesis && typeof hashRes !== "string") throw new Error("Mainnet block hash unavailable");
+  if (dep.genesis && typeof hashRes !== "string") throw new Error(`${DEPLOYMENT[dep.key].name} block hash unavailable`);
   const at_ = typeof hashRes === "string" ? [hashRes] : [];
   const storage = new Map(((await rpc(url, [
     { jsonrpc: "2.0", id: 1, method: "state_getStorage", params: [POOL143_INFO_KEY, ...at_] },

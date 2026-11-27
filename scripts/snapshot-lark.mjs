@@ -17,7 +17,8 @@ const DEPLOYMENTS = {
     fees: "0x9e9e273Df28b4f54a4B7227517fE56D7FFa24843",
     discount: "0x6a00bd956908bcCDbaC3523f862740AE9dE38550",
     vaults: [{ key: "eth", name: "jETH", collateral: "GIGAETH", assetId: 4200, address: "0x98db179d65b8abc53946bd89b3433a4fd3bfb60c" }],
-    standIn: { key: "btc", name: "jBTC", collateral: "tBTC", assetId: 1000765, units: 0, tvlCap: 0, band: BAND },
+    // not deployed yet: the 27 Nov proposal's vault, 2.22 tBTC filled at launch, with jETH's 65/75/83 band, fee and delay
+    standIn: { key: "btc", name: "jBTC", collateral: "tBTC", assetId: 1000765, units: 2.22, tvlCap: 2.22, band: BAND },
   },
   lark4: {
     node: "node4",
@@ -32,14 +33,16 @@ const DEPLOYMENTS = {
   },
   lark0: {
     node: "node0",
-    genesis: "0xa637c6bb6f61286b935b883bf5c6f9dbb00aa34054d0558952f9e7284e580a2a",
-    source: "Lark 0 (refork 2 Nov 2026 from mainnet #16,544,945, genesis 0xa637…0a2a)",
-    subLoop: "0x40cca3da6cead6dada9e9ffc4c06e9039791876a",
-    fees: "0x5b153c8e24ca62436ef836a1f179dd8ade2d5acd",
-    discount: "0x5f8d1d70c658fd0ffd79d3eaa692fc78306f39db",
-    vaults: [{ key: "eth", name: "jETH", collateral: "GIGAETH", assetId: 4200, address: "0xa64e418978482d5de91717cf6c77e1f40105f2ab" }],
-    // no jBTC on this deployment: an opt-in vault on tBTC, sized like Lark 4's 30 Oct jBTC, with the release's 65/75/83 band
-    standIn: { key: "btc", name: "jBTC", collateral: "tBTC", assetId: 1000765, units: 1.867467104306708, tvlCap: 3, band: BAND },
+    genesis: "0x904fd5d4572735385e747bddc03f6b5f56bd5deb50a389dac6a3f6c004bd6b24",
+    source: "Lark 0 (refork 27 Nov 2026 from mainnet #17,500,106, genesis 0x904f…6b24)",
+    // mainnet's loop, jETH and shared contracts, with jBTC launched through the 27 Nov proposal
+    subLoop: "0x2df1d70f413b5edd16bb794791117948a7436a45",
+    fees: "0x9e9e273Df28b4f54a4B7227517fE56D7FFa24843",
+    discount: "0x6a00bd956908bcCDbaC3523f862740AE9dE38550",
+    vaults: [
+      { key: "eth", name: "jETH", collateral: "GIGAETH", assetId: 4200, address: "0x98db179d65b8abc53946bd89b3433a4fd3bfb60c" },
+      { key: "btc", name: "jBTC", collateral: "tBTC", assetId: 1000765, address: "0x538d2755b5fb9a4f7c5769bdcf5103e569d6e241" },
+    ],
   },
 };
 
@@ -120,7 +123,7 @@ for (const v of dep.vaults) {
     protocolReserve: u(await read(ledger, "function protocolReserve() view returns (uint256)"), 18),
   };
 }
-{
+if (dep.standIn) {
   const primary = vaults[dep.vaults[0].key];
   const t = token(dep.standIn.assetId);
   const c = await config(t);

@@ -39,6 +39,10 @@ export interface Snapshot {
 
 // lark4.json predates the lane fields; its controller reads 27 bps, 25k, 50 / s and 60 s (3 Nov)
 const LARK4_LANE = { laneCapBps: 27, budgetCap: 25_000, refillPerSec: 50, paceSec: 60 };
+// a fork has no arbitrageur of its own: Lark 0's markets bot sells PRIME back to 35 bps over the oracle (27 Nov)
+const ARB: Partial<Record<DeploymentKey, { sellBps: number; buyBps: number; inventoryPrime: number }>> = {
+  lark0: { sellBps: 35, buyBps: 4, inventoryPrime: 1_000_000 },
+};
 
 // SubLoop.rebalanceBand gaps, bps off the collateral's max LTV
 const bp = (x: number) => Math.round(x * 1e4) / 1e4;
@@ -117,14 +121,14 @@ function fromSnapshot(deployment: DeploymentKey, s: Snapshot): Params {
     },
     arb: {
       mode: "fixed",
-      sellBps: 15,
-      buyBps: 4,
+      sellBps: ARB[deployment]?.sellBps ?? 15,
+      buyBps: ARB[deployment]?.buyBps ?? 4,
       exit10kBps: 14.9,
       exit100kBps: 52.1,
       fixedUsd: 3.5,
       tradeUsd: 10_000,
       marginBps: 0.5,
-      inventoryPrime: 500_000,
+      inventoryPrime: ARB[deployment]?.inventoryPrime ?? 500_000,
       inventoryHollar: 500_000,
       refillHours: 24,
     },
@@ -162,11 +166,11 @@ function fromSnapshot(deployment: DeploymentKey, s: Snapshot): Params {
       reserveUsd: live.protocolReserve ?? 1000,
     },
     flows: { growth: "none", growthFactor: 1, sizeMedianUsd: 5_000, sizeSigma: 1.2 },
-    sim: { horizonDays: 365, stepHours: 1, paths: 200, seed: 7, poolMode: "fast", initial: deployment === "mainnet" ? "lark4" : "fresh", stateBlock: s.evmBlock },
+    sim: { horizonDays: 365, stepHours: 1, paths: 200, seed: 7, poolMode: "fast", initial: deployment === "lark4" ? "fresh" : "lark4", stateBlock: s.evmBlock },
   };
 }
 
-/** Lark 4 runs jBTC alone, Lark 0 jETH alone; the other vault is an opt-in stand-in */
+/** mainnet runs jETH (jBTC is the proposal's stand-in), Lark 4 jBTC alone, Lark 0 both on mainnet's loop */
 export const LARK4: Params = Object.freeze(fromSnapshot("lark4", lark4)) as Params;
 export const LARK0: Params = Object.freeze(fromSnapshot("lark0", lark0)) as Params;
 export const MAINNET: Params = Object.freeze(fromSnapshot("mainnet", mainnet)) as Params;

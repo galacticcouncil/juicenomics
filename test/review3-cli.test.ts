@@ -30,14 +30,14 @@ it("the CLI models Lark 0 with --deployment, and its links say so", async () => 
   const r = sim("mc", "--deployment", "lark0", "--paths", "2", "--horizon", "7", "--workers", "1", "--fields", "aprEth,aprBtc");
   expect(r.status, r.stderr).toBe(0);
   const out = JSON.parse(r.stdout) as { link: string; mc: Record<string, unknown> };
-  expect(Object.keys(out.mc).sort()).toEqual(["aprEth", "aprWorst"]);
+  expect(Object.keys(out.mc).sort()).toEqual(["aprBtc", "aprEth", "aprWorst"]);
   const back = await decode(new URLSearchParams(new URL(out.link).hash.slice(1)).get("s") ?? "");
   expect(back.params.deployment).toBe("lark0");
-  expect(back.params.vaults.eth.on && !back.params.vaults.btc.on).toBe(true);
+  expect(back.params.vaults.eth.on && back.params.vaults.btc.on).toBe(true);
 });
 
 it("the CLI refuses a preset or link from another deployment", async () => {
-  expect(sim("cf", "--preset", "jbtc").stderr).toMatch(/preset jbtc is for lark0/);
+  expect(sim("cf", "--preset", "jbtc").stderr).toMatch(/preset jbtc is for mainnet/);
   const lark0 = JSON.parse(sim("link", "--deployment", "lark0").stdout) as { link: string };
   expect(sim("cf", "--deployment", "lark4", "--link", lark0.link).stderr).toMatch(/--deployment lark4, but the preset, link or config is on lark0/);
   expect(sim("cf", "--deployment", "lark9").stderr).toMatch(/unknown deployment lark9/);
